@@ -1,0 +1,14 @@
+.env
+node_modules/
+~$*.docx
+coverage/
+firebase-service-account.json
+code/backend/storage/
+code/backend/load/tokens.json
+code/backend/load/summary.json
+code/backend/load/last-run.txt
+
+# Kept out of this repository
+code/frontend/
+desktop.ini
+FrontEnd_Refactoring_Plan.md
