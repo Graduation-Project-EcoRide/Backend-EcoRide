@@ -155,3 +155,4 @@ Sources: `EcoRide x4.docx` (text only, not its pictures), `classDiagram.md`, `co
 11. Optional: mention bilingual push notifications under NFR04 (F13).
 12. FR25 / UC-07: add "change password" (current password + new password) to the profile and settings options (F51).
 13. UC-21 step 5a: add "unless the user withdraws the whole available balance", so UC-23 (empty wallet) can be met by a passenger (F52).
+14. Frontend integration (2026-12): the changes decided while connecting the Expo app are kept in `code/frontend/docs/INTEGRATION_ROADMAP.md`, Part H (rows H1 and up: the password and phone rules, the last-used mode, iOS push, the notification list). Apply them together with this list.
