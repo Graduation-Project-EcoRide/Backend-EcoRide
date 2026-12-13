@@ -18,6 +18,7 @@ const { createFileStore } = require('./lib/files');
 const { createTracker } = require('./sockets/tracker');
 const { createOsrm } = require('./integrations/osrm');
 const { createNominatim } = require('./integrations/nominatim');
+const { createTileProxy } = require('./integrations/tiles');
 const requestContext = require('./middleware/requestContext');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -35,6 +36,8 @@ function createApp(input) {
   deps.uploadDir = input.uploadDir || config.uploadDir;
   deps.files = input.files || createFileStore(deps.uploadDir);
   deps.maps = input.maps || { osrm: createOsrm({ baseUrl: config.osrmUrl }), nominatim: createNominatim({ baseUrl: config.nominatimUrl }) };
+  // The map tiles (F53), cached next to the uploads.
+  deps.tiles = input.tiles || createTileProxy({ upstream: config.tileUpstreamUrl, userAgent: config.tileUserAgent, cacheDir: path.join(deps.uploadDir, 'tiles') });
   deps.limiters = input.limiters || makeLimiters(input.limits);
   // The notifier needs the Socket.io server, which exists only once the HTTP server does: server.js and the socket tests call notifier.setIo(io).
   deps.notifier = input.notifier || createNotifier({ pool: deps.pool, io: input.io || null, pushSender: input.pushSender || null, logger: deps.logger, clock: deps.clock });

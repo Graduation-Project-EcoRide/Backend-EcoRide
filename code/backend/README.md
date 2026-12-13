@@ -36,6 +36,7 @@ Settings come from the `.env` file at the **project root**. `.env.example` (also
 | `DB_APP_USER`, `DB_APP_PASSWORD` | `ecoride_app` / none | The least-privileged account the server, the tests and the checks use (no DDL rights) |
 | `MYSQL_BIN` | none | Path of the `mysql` client, for the rebuild scripts |
 | `OSRM_URL`, `NOMINATIM_URL` | none (required) | The self-hosted routing and address services, without a trailing slash |
+| `TILE_UPSTREAM_URL`, `TILE_USER_AGENT` | OpenStreetMap's tile server, `EcoRide-tile-proxy/1.0` | The map tile proxy (F53): where tiles come from (a URL with `{z}`, `{x}`, `{y}`) and the User-Agent sent there. For production add a contact to the User-Agent, as the OSM tile policy asks |
 | `FIREBASE_SERVICE_ACCOUNT_PATH` | none (required to start the server) | The Firebase key file for push notifications: absolute, or relative to the project root; the file stays out of git |
 | `OTP_TRANSPORT` | `console` | `console` prints one-time codes in the server log (development only; refused in production), `whatsapp` uses the WhatsApp Cloud API (phase B27) |
 | `SCHEDULER_ENABLED` | `true` | `false` turns the scheduled jobs off |

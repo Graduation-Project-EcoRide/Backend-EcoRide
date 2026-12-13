@@ -87,6 +87,7 @@ Before B13, B18 and B28, the agent checks that the OSRM and Nominatim containers
 | B27   | WhatsApp Cloud API sender (needs M7)                 | not started |               |                             |                                                                                                                                               |
 | B28   | Load test, coverage and documentation check          | approved    | 2026-12-01    | 45 of 45 suites, 1245 tests | k6: search p95 47 ms, book p95 86 ms; lines 98.96%, services 98.9%; 99 OpenAPI examples.                                                      |
 | B29   | End-to-end user flows                                | approved    | 2026-12-01    | 57 of 57 suites, 1298 tests | 12 e2e flows; lines 98.98%; smoke maps + FCM pass; fixed late-removal counting in `lateCancellationsByDriver`; UC-21/UC-23 conflict reported. |
+| B30   | Map tile proxy (F53, added for the frontend integration) | done        | 2026-12-13    | b30.tiles 7 of 7 | `GET /api/v1/geo/tiles/{z}/{x}/{y}.png`: public, rate-limited, OSM tiles fetched with an identifying User-Agent, 7-day disk cache, at most 2 downloads at a time, `TILES_UNAVAILABLE`. |
 
 Phase order follows dependencies: no phase uses anything a later phase builds. B27 can be moved after B29 if the owner approves (F25), because B28 and B29 use the approved fake OTP sender.
 

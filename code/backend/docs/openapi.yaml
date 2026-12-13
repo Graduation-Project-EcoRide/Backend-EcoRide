@@ -2678,6 +2678,36 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/geo/tiles/{z}/{x}/{y}.png:
+    get:
+      tags: [geo]
+      operationId: getMapTile
+      summary: One OpenStreetMap map tile (the tile proxy, F53)
+      description: |
+        Public (the map component of the app cannot send the login token) and rate-limited per IP. The backend fetches the tile from the
+        tile server named by `TILE_UPSTREAM_URL` (OpenStreetMap by default) with an identifying User-Agent, as the OSM tile usage policy
+        requires, keeps it on disk for 7 days and makes at most 2 downloads at a time. The app shows the "© OpenStreetMap contributors" credit.
+      parameters:
+        - { name: z, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 19 } }
+        - { name: x, in: path, required: true, description: 0 to 2^z - 1, schema: { type: integer, minimum: 0 } }
+        - { name: y, in: path, required: true, description: 0 to 2^z - 1, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: The tile (Cache-Control public, one day)
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: TILES_UNAVAILABLE (the tile server is down, slow or refused)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/rides:
     post:
       tags: [rides]
@@ -7563,6 +7593,7 @@ components:
         - SERVICE_UNAVAILABLE
         - ROUTING_UNAVAILABLE
         - GEOCODING_UNAVAILABLE
+        - TILES_UNAVAILABLE
         - OTP_SEND_FAILED
     ValidationDetail:
       type: object

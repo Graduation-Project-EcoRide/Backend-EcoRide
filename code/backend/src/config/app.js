@@ -54,6 +54,13 @@ function loadAppConfig(env = process.env) {
   // The Firebase key file: absolute, or relative to the project root. Only server.js and the smoke script need it.
   const firebaseServiceAccountPath = env.FIREBASE_SERVICE_ACCOUNT_PATH ? path.resolve(PROJECT_ROOT, env.FIREBASE_SERVICE_ACCOUNT_PATH) : null;
 
+  // The map tile proxy (F53): the tile server (a URL template with {z}, {x} and {y}) and the User-Agent the backend sends it. The OSM tile
+  // usage policy asks for an identifying User-Agent; TILE_USER_AGENT can add a contact for production.
+  const tileUpstreamUrl = (env.TILE_UPSTREAM_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png').trim();
+  if (!/^https?:\/\/\S+$/.test(tileUpstreamUrl) || !['{z}', '{x}', '{y}'].every(k => tileUpstreamUrl.includes(k))) problems.push('TILE_UPSTREAM_URL');
+  const tileUserAgent = (env.TILE_USER_AGENT || 'EcoRide-tile-proxy/1.0').trim();
+  if (!tileUserAgent) problems.push('TILE_USER_AGENT');
+
   // Private uploads: absolute, or relative to code/backend. Default code/backend/storage (git-ignored).
   const uploadDir = env.UPLOAD_DIR ? path.resolve(BACKEND_ROOT, env.UPLOAD_DIR) : path.join(BACKEND_ROOT, 'storage');
 
@@ -76,6 +83,8 @@ function loadAppConfig(env = process.env) {
     nominatimUrl,
     firebaseServiceAccountPath,
     uploadDir,
+    tileUpstreamUrl,
+    tileUserAgent,
   });
 }
 

@@ -14,6 +14,7 @@ const PUBLIC = new Set([
   'GET /api/v1/health', 'POST /api/v1/admin/auth/login',
   'POST /api/v1/auth/register', 'POST /api/v1/auth/register/verify', 'POST /api/v1/auth/otp/resend', 'POST /api/v1/auth/login',
   'POST /api/v1/auth/login/unlock', 'POST /api/v1/auth/password/forgot', 'POST /api/v1/auth/password/reset',
+  'GET /api/v1/geo/tiles/{z}/{x}/{y}.png',
 ]); // public endpoints: no token needed
 
 let ctx;
