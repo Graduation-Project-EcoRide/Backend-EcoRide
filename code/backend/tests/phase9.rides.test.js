@@ -180,7 +180,8 @@ describe('counting, reading and listing', () => {
     expect(await rideRepo.findById(c, 999999)).toBeNull();
     const r1 = await rideRepo.findById(c, 1);
     expect(r1.start).toEqual([36.088, 32.0728]);
-    expect(r1.routeCoords).toHaveLength(4);
+    expect(r1.routeCoords.length).toBeGreaterThan(100); // a real road route (scripts/rebuild-seed-routes.js), not a few straight segments
+    expect(r1.routeCoords[0]).toEqual([36.088, 32.0728]);
     expect(r1.stops).toEqual([{ seq: 1, address: 'Rusaifa Roundabout', lng: 36.046, lat: 32.016 }]);
   }));
 
@@ -227,7 +228,7 @@ describe('updateBeforeAcceptance', () => {
 
   test('seeded rides: R4 has an accepted booking (0 rows), R5 is full with accepted bookings (0), R3 is in progress (0), R1 is completed (0)', () => t(async c => {
     for (const id of [4, 5, 3, 1, 6, 7]) expect(await rideRepo.updateBeforeAcceptance(c, id, { estDurationMin: 99 })).toBe(0);
-    expect((await rideRepo.findById(c, 4)).est_duration_min).toBe(40);
+    expect((await rideRepo.findById(c, 4)).est_duration_min).toBe(18);
   }));
 
   test('a cancelled and an unknown ride affect 0 rows, an empty change affects 0, bad values are refused', () => t(async c => {
@@ -358,7 +359,7 @@ describe('search against the seed data', () => {
   }));
 
   test('points far from the route return nothing, even though the prefilter may be close', () => t(async c => {
-    expect((await searchRides(c, params({ pickup: near(ABDALI, 3000), dropoff: UJ }))).rides).toEqual([]);
+    expect((await searchRides(c, params({ pickup: near(ABDALI, -3000), dropoff: UJ }))).rides).toEqual([]); // 3 km south of Abdali, the route runs north
     expect((await searchRides(c, params({ pickup: [36.5, 31.0], dropoff: [36.6, 31.1] }))).rides).toEqual([]);
   }));
 
