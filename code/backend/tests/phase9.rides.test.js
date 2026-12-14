@@ -1,5 +1,6 @@
 // Phase 9: ride creation and editing, the overlap check, spatial search against the seed data, and rating summaries.
 const fs = require('fs');
+const turf = require('@turf/turf');
 const path = require('path');
 const config = require('../src/config');
 const { createPool } = require('../src/db/pool');
@@ -359,7 +360,13 @@ describe('search against the seed data', () => {
   }));
 
   test('points far from the route return nothing, even though the prefilter may be close', () => t(async c => {
-    expect((await searchRides(c, params({ pickup: near(ABDALI, -3000), dropoff: UJ }))).rides).toEqual([]); // 3 km south of Abdali, the route runs north
+    // The test's own premise, measured on the stored road route: the pickup really is farther from R4 than the match radius.
+    // If the seeded routes change again, this fails here, not as a confusing search result.
+    const pickup = near(ABDALI, -3000); // 3 km south of Abdali
+    const radiusKm = Number(await settingRepo.get(c, 'match_radius_km'));
+    const r4 = turf.lineString((await rideRepo.findById(c, 4)).routeCoords);
+    expect(turf.pointToLineDistance(turf.point(pickup), r4, { units: 'kilometers' })).toBeGreaterThan(radiusKm);
+    expect((await searchRides(c, params({ pickup, dropoff: UJ }))).rides).toEqual([]);
     expect((await searchRides(c, params({ pickup: [36.5, 31.0], dropoff: [36.6, 31.1] }))).rides).toEqual([]);
   }));
 
