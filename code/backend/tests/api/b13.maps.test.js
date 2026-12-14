@@ -13,6 +13,15 @@ const KEY = '35.9066,31.964;35.873,32.014';
 const SECRETS = { JWT_USER_SECRET: 'u'.repeat(32), JWT_ADMIN_SECRET: 'a'.repeat(32), OSRM_URL: 'http://localhost:5000', NOMINATIM_URL: 'http://localhost:8080' };
 
 let ctx, maps, osrm;
+// The clients the app calls. They read deps.maps at call time, so a test can swap them. Normal requests get the production
+// deadline (5 s): a 200 ms deadline on every request made the suite flaky, because one GC or scheduling pause in a long Jest run
+// turned a correct answer into a 503. Only the requests that test a slow server get the short deadline (shortDeadline below).
+const mapsDeps = {};
+const clients = timeoutMs => ({ osrm: createOsrm({ baseUrl: maps.url, timeoutMs }), nominatim: createNominatim({ baseUrl: maps.url, timeoutMs }) });
+const shortDeadline = async send => {
+  Object.assign(mapsDeps, clients(200));
+  try { return await send(); } finally { Object.assign(mapsDeps, clients(5000)); }
+};
 const api = () => request(ctx.app);
 const as = async () => ({ Authorization: `Bearer ${await ctx.userToken(4)}` });
 const route = async points => api().post('/api/v1/geo/route').set(await as()).send({ points });
@@ -21,8 +30,9 @@ const reverse = async query => api().get(`/api/v1/geo/reverse${query}`).set(awai
 
 beforeAll(async () => {
   maps = await startFakeMaps();
-  osrm = createOsrm({ baseUrl: maps.url, timeoutMs: 200 });
-  ctx = await makeApp({ deps: { maps: { osrm, nominatim: createNominatim({ baseUrl: maps.url, timeoutMs: 200 }) } } });
+  Object.assign(mapsDeps, clients(5000));
+  osrm = mapsDeps.osrm;
+  ctx = await makeApp({ deps: { maps: mapsDeps } });
 });
 afterAll(async () => { await ctx.close(); await maps.close(); });
 beforeEach(() => maps.reset());
@@ -73,7 +83,7 @@ describe('POST /geo/route', () => {
     for (const mode of ['http500', 'garbage', 'timeout']) {
       maps.reset();
       maps.fail('osrm', mode);
-      const res = await route([ABDALI, UNIVERSITY]);
+      const res = mode === 'timeout' ? await shortDeadline(() => route([ABDALI, UNIVERSITY])) : await route([ABDALI, UNIVERSITY]);
       expect([mode, res.status, res.body.error.code]).toEqual([mode, 503, 'ROUTING_UNAVAILABLE']);
     }
     maps.reset();
@@ -113,7 +123,7 @@ describe('GET /geo/search', () => {
     for (const mode of ['http500', 'garbage', 'timeout']) {
       maps.reset();
       maps.fail('nominatim', mode);
-      const res = await search('?q=Abdali');
+      const res = mode === 'timeout' ? await shortDeadline(() => search('?q=Abdali')) : await search('?q=Abdali');
       expect([mode, res.status, res.body.error.code]).toEqual([mode, 503, 'GEOCODING_UNAVAILABLE']);
     }
   });
