@@ -414,7 +414,7 @@ CHECKs:
    - 9 Lina, inactive (registered, not verified)
 3. **Driver documents:** an approved set for 1, 2 and 6, a pending set for 5, and one rejected vehicle licence with a reason. `reviewed_by` is set on every non-pending document.
 4. **Rides.** Routes pass through their stops. Coordinates in seed SQL use `ST_GeomFromText('POINT(lng lat)', 4326, 'axis-order=long-lat')`. Each ride's `vehicle_type` and `rate_per_km` are copies.
-   - completed (Layla, 2 passengers, one stop), using the doc's **FR21 example**: rate `0.100`, 20 km, A rides km 0–20 and B km 5–15, giving fares 0.85 and 0.35
+   - completed (Layla, 2 passengers, one stop), the FR21 leg split on a real road route: rate `0.100`, 31.21 km, A rides km 0–31.21 and B km 11.55–23.08, giving fares 1.35 and 0.40 (the doc's own 20 km example, fares 0.85 and 0.35, is tested in `tests/phase11.fare.test.js`). Every seeded route is the OSRM road geometry from `scripts/rebuild-seed-routes.js`, and the distances, fares and balances are measured along it.
    - completed with `ended_by='system'`, with one passenger whose `km_at_dropoff` is NULL and who is charged by `planned_km` (O5), plus the matching `system_review` ticket noting `GPS_FALLBACK`
    - in progress
    - available, with one accepted and one pending booking, departing now + 1 day
@@ -438,7 +438,7 @@ CHECKs:
 **Testing** (`tests/phase4.seed.test.js`)
 - `run-checks.js ecoride_test` shows all PASS.
 - `SELECT DISTINCT` for each enum equals the full value list, for: ride status, booking status, payment status, transaction type, ticket status, `driver_status`, and `user.status`.
-- The FR21 bookings have fares 0.85 and 0.35.
+- The FR21 bookings (ride R1) have fares 1.35 and 0.40, and every completed fare equals the leg-split formula.
 - `bcrypt.compare('Test@1234', hash)` is true (this installs `bcrypt` now).
 - Each `stops` point is within 50 m of its ride's route (`ST_Distance`).
 
@@ -818,7 +818,7 @@ CHECKs:
 
 **Expected outcome.** Report numbers come straight from the ledger and ride data.
 
-**Testing** (`tests/phase13.reports.test.js`): expected values are worked out by hand from the Phase 4 seed. For the FR21 example ride (electric, 20 km, riders 20 km and 10 km): person-km 50, baseline 50 × 0.170 = 8.50 kg, actual 20 × 0.080 = 1.60 kg, avoided 6.90 kg. An empty range returns zeros.
+**Testing** (`tests/phase13.reports.test.js`): expected values are worked out by hand from the Phase 4 seed. For ride R1 (electric, 31.21 km, riders 31.21 km and 11.53 km): person-km 73.95, baseline 73.95 × 0.170 = 12.5715 kg, actual 31.21 × 0.080 = 2.4968 kg, avoided 10.0747 kg. The doc's own example (20 km, riders 20 km and 10 km: person-km 50, avoided 6.90 kg) is checked by the pure `computeCarbon` test. An empty range returns zeros.
 
 ---
 

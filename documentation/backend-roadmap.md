@@ -376,7 +376,7 @@ These stay: mysql2, dotenv, bcrypt, @turf/turf, jest, supertest. HTTP calls to O
   - 3 Sara and 4 Khaled: passengers.
   - 5 Nour: pending driver.
   - 6 Rami: suspended account and driver.
-  - 7 Dana: banned, balance −0.40.
+  - 7 Dana: banned, balance −0.10.
   - 8: deleted.
   - 9 Lina: inactive.
   - 10 Yousef: driver application rejected, balance 0.
@@ -654,7 +654,7 @@ The admin's own password change and logout-all are recorded in the audit log (`c
      "status": "active",
      "lastMode": "passenger",
      "driver": null,
-     "wallet": { "balance": "16.40", "held": "3.00", "available": "13.40" },
+     "wallet": { "balance": "16.30", "held": "3.00", "available": "13.30" },
      "rating": {
        "asDriver": { "average": null, "count": 0 },
        "asPassenger": { "average": null, "count": 0 }
@@ -702,7 +702,7 @@ The admin's own password change and logout-all are recorded in the audit log (`c
   - Register the phone of user 4 → 409. Register Lina's phone (inactive) with a new name → 202, and the row is updated, not duplicated.
   - Invalid phone `12345` → 422 with path `phone`. Password `abcdefgh` → 422.
 - **Login:**
-  - Login as 4 → 200 with `user.wallet.available` "13.40".
+  - Login as 4 → 200 with `user.wallet.available` "13.30".
   - 5 wrong passwords → 401 ×4 (`attemptsLeft` 4…1), then 423. The right password → still 423.
   - `otp/resend` with purpose `login_unlock` → 202, then unlock with the code → 204, then login → 200.
   - Login as 7 with the right password → 403 `ACCOUNT_BANNED`. Login as 9 → 403 `ACCOUNT_NOT_VERIFIED`.
@@ -1050,7 +1050,7 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
 
 **Testing** (`tests/api/b11.wallet.test.js`; calls `rebuildTestDb()` in `afterAll`)
 
-- **Wallet view:** user 4 → balance "16.40", held "3.00", available "13.40", withdrawable "12.40". User 1 (approved driver, 12.10, nothing held) → withdrawable "12.10", `canOfferRides` true.
+- **Wallet view:** user 4 → balance "16.30", held "3.00", available "13.30", withdrawable "12.30". User 1 (approved driver, 12.65, nothing held) → withdrawable "12.65", `canOfferRides` true.
 - **Transactions:** user 4's list includes the rejected top-up 35 with its note, newest first, and pagination works.
 - **Top-up:**
   - "10.00" with a new reference → 201 pending, and the balance is unchanged.
@@ -1058,8 +1058,8 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
   - Reference `CQ-100010` (rejected) → 201 (O14).
   - `transferAt` in the future → 422. Amount "0.50" or "501.00" → 422.
 - **Withdrawal:**
-  - User 3 (Sara: 20.15, held 6.00, available 14.15): requesting "13.15" → 201. "14.00" → 422 `MIN_BALANCE_MUST_REMAIN`. "20.00" → 422 `AMOUNT_EXCEEDS_WITHDRAWABLE`.
-  - Layla withdraws "8.00" → 201 with `warning` `BELOW_DRIVER_MINIMUM` (12.10 − 8 = 4.10 < 5).
+  - User 3 (Sara: 19.65, held 6.00, available 13.65): requesting "12.65" → 201. "13.50" → 422 `MIN_BALANCE_MUST_REMAIN`. "20.00" → 422 `AMOUNT_EXCEEDS_WITHDRAWABLE`.
+  - Layla withdraws "8.00" → 201 with `warning` `BELOW_DRIVER_MINIMUM` (12.65 − 8 = 4.65 < 5).
   - A payout name with 3 words → 422.
 - The 6 consistency checks pass after the test.
 
@@ -1122,12 +1122,12 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
 
 **Testing** (`tests/api/b12.finance.test.js`; calls `rebuildTestDb()` in `afterAll`; the 6 consistency checks pass after each money step)
 
-- **Approve:** approving seed top-up 34 (Khaled, 10.00) → Khaled's balance 26.40, an audit row, and a `TOPUP_APPROVED` push when Khaled's token is set. Approving it again → 409 `NOT_PENDING`.
-- **Unpaid bookings:** insert a pending 5.00 top-up for Rami (6) with `walletRepo.submitTopup` in the test, then approve it → `paidBookingIds` contains 15 (fare 1.25), and booking 15 is `paid`.
-- **Debt recovery:** insert a pending 5.00 top-up for Dana (7), then approve → `recovered` [{ bookingId: 16, driverId: 2, amount: "0.40" }], and Dana's balance becomes 4.60.
-- **Payout:** Dana is banned with 4.60 and nothing held → 201, balance 0.00, and a completed withdrawal row with `processed_by` 3. A second payout → 409 `PAYOUT_NOT_ALLOWED`. A payout for user 4 → 409.
+- **Approve:** approving seed top-up 34 (Khaled, 10.00) → Khaled's balance 26.30, an audit row, and a `TOPUP_APPROVED` push when Khaled's token is set. Approving it again → 409 `NOT_PENDING`.
+- **Unpaid bookings:** insert a pending 5.00 top-up for Rami (6) with `walletRepo.submitTopup` in the test, then approve it → `paidBookingIds` contains 15 (fare 1.45), and booking 15 is `paid`.
+- **Debt recovery:** insert a pending 5.00 top-up for Dana (7), then approve → `recovered` [{ bookingId: 16, driverId: 2, amount: "0.10" }], and Dana's balance becomes 4.90.
+- **Payout:** Dana is banned with 4.90 and nothing held → 201, balance 0.00, and a completed withdrawal row with `processed_by` 3. A second payout → 409 `PAYOUT_NOT_ALLOWED`. A payout for user 4 → 409.
 - **Reject:** a new top-up with reason `AMOUNT_MISMATCH` and note "sent 5" → note "AMOUNT_MISMATCH: sent 5". Resubmitting the same reference through B11 → 201.
-- **Withdrawals:** completing Sara's pending withdrawal 31 → balance 16.15 and held 2.00. Transfer-failed on a new withdrawal → only an audit row, and it stays pending.
+- **Withdrawals:** completing Sara's pending withdrawal 31 → balance 15.65 and held 2.00. Transfer-failed on a new withdrawal → only an audit row, and it stays pending.
 - **Reversal:** reversing commission row 12 → 201, and Layla's balance goes up 0.10. Again → 409 `ALREADY_REVERSED`. Reversing reversal row 20 → 409 `NOT_REVERSIBLE`.
 - **Roles:** the `support` token → 403 on every finance route.
 
@@ -1658,7 +1658,7 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
 
 **Testing** (`tests/api/b20.payments-ratings.test.js`; calls `rebuildTestDb()` in `afterAll`; the 6 consistency checks pass after each money step)
 
-- **Pay later:** seed booking 15 (Rami, unpaid, 1.25) can't be used, because Rami is suspended. Instead, build an unpaid wallet booking for a new passenger through the B19 trip flow with a low balance. `pay` → 422. Top the passenger up with `walletRepo.post`, then `pay` → 200 `paid`.
+- **Pay later:** seed booking 15 (Rami, unpaid, 1.45) can't be used, because Rami is suspended. Instead, build an unpaid wallet booking for a new passenger through the B19 trip flow with a low balance. `pay` → 422. Top the passenger up with `walletRepo.post`, then `pay` → 200 `paid`.
 - **Cash, both confirm:** build a completed cash booking. The passenger confirms → `paid` false, and the driver got `CASH_CONFIRM_REQUEST`. The driver confirms → `paid` true and the hold released. Confirming again → 409.
 - **Cash dispute:** another cash booking where only the passenger confirmed. `report-unpaid` → 200 with `ticketId`, `payment_status` `disputed`, and the hold kept. `report-unpaid` before the passenger confirms → 409.
 - **Ratings:**
@@ -1807,7 +1807,7 @@ Rides already created keep their own copy of the rate (FR21). New rides and repo
 - **Reversals:**
   - `reverse-no-show` on booking 13 → Nour +1.00 and Layla −1.00, with 2 reversal rows. Again → 409 `NOTHING_TO_REVERSE`.
   - `reverse-compensation` on booking 9 (seed compensation 16/17, not reversed) → done. On booking 10 (already reversed) → 409.
-  - `refund-fare` on booking 1 → Sara +0.85 and Layla −0.85.
+  - `refund-fare` on booking 1 → Sara +1.35 and Layla −1.35.
 - **Ticket changes:**
   - Merging ticket 5 (resolved) → 409 `TICKET_CLOSED`.
   - Merging a new ticket into 2 → merged and `TICKET_UPDATED` pushed.
