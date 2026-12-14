@@ -90,7 +90,7 @@ describe('login (UC-02)', () => {
     const res = await login(KHALED_PHONE);
     expect(res.status).toBe(200);
     expect(res.body.data.user).toMatchObject({ id: KHALED, status: 'active', lastMode: 'passenger', driver: null });
-    expect(res.body.data.user.wallet).toEqual({ balance: '16.40', held: '3.00', available: '13.40' });
+    expect(res.body.data.user.wallet).toEqual({ balance: '16.30', held: '3.00', available: '13.30' });
     expect(res.body.data.user.rating.asPassenger).toEqual({ average: null, count: 0 });
     expect(new Date(res.body.data.expiresAt).getTime() - Date.now()).toBeGreaterThan(29.9 * 24 * 3600 * 1000);
   });

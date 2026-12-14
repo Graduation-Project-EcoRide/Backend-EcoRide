@@ -297,13 +297,13 @@ describe('reversals', () => {
     await checksClean(ctx.pool, expect);
   });
 
-  test('refund-fare on booking 1: Sara gets 0.85 back, Layla gives it up, Sara is told', async () => {
+  test('refund-fare on booking 1: Sara gets 1.35 back, Layla gives it up, Sara is told', async () => {
     const sara = await bal(SARA), layla = await bal(LAYLA);
     const res = await apost('/admin/support/bookings/1/refund-fare', { reason: 'The route was wrong' });
     expect(res.status).toBe(201);
     expect(res.body.data.reversalIds).toHaveLength(2);
-    expect((await bal(SARA)).w).toBeCloseTo(sara.w + 0.85, 2);
-    expect((await bal(LAYLA)).w).toBeCloseTo(layla.w - 0.85, 2);
+    expect((await bal(SARA)).w).toBeCloseTo(sara.w + 1.35, 2);
+    expect((await bal(LAYLA)).w).toBeCloseTo(layla.w - 1.35, 2);
     expect(sent()).toContainEqual({ to: 'user', userId: SARA, type: 'FARE_REFUNDED', params: { bookingId: 1, rideId: 1 } });
     expect((await audits())[0]).toMatchObject({ action: 'refund_fare', target_id: 1 });
     expect((await apost('/admin/support/bookings/1/refund-fare', { reason: 'again' })).body.error.code).toBe('NOTHING_TO_REVERSE');

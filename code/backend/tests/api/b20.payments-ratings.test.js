@@ -278,16 +278,16 @@ describe('history (UC-10, F48)', () => {
   test("Khaled's past bookings carry the fare, the payment status and the ratings", async () => {
     const res = await get(KHALED, '/bookings/mine?status=past');
     const byId = Object.fromEntries(res.body.data.map(b => [b.id, b]));
-    expect(byId[2]).toMatchObject({ status: 'completed', fare: '0.35', paymentStatus: 'paid', rating: { given: 4, received: null } });
-    expect(byId[3]).toMatchObject({ status: 'completed', fare: '0.25', paymentStatus: 'paid' });
+    expect(byId[2]).toMatchObject({ status: 'completed', fare: '0.40', paymentStatus: 'paid', rating: { given: 4, received: null } });
+    expect(byId[3]).toMatchObject({ status: 'completed', fare: '0.30', paymentStatus: 'paid' });
     const sara = await get(SARA, '/bookings/mine?status=past');
-    expect(sara.body.data.find(b => b.id === 1)).toMatchObject({ fare: '0.85', paymentStatus: 'paid', rating: { given: 5, received: 5 } });
+    expect(sara.body.data.find(b => b.id === 1)).toMatchObject({ fare: '1.35', paymentStatus: 'paid', rating: { given: 5, received: 5 } });
   });
 
   test("Layla's past rides show the outcome and the money; a new user has an empty history", async () => {
     const res = await get(LAYLA, '/rides/mine?status=past');
     const r1 = res.body.data.find(r => r.id === 1);
-    expect(r1).toMatchObject({ status: 'completed', completedBookings: 2, fareTotal: '1.20' });
+    expect(r1).toMatchObject({ status: 'completed', completedBookings: 2, fareTotal: '1.75' });
     const fresh = await makeUser();
     const empty = await get(fresh, '/bookings/mine?status=past');
     expect(empty.body).toEqual({ data: [], meta: { page: 1, pageSize: 20, hasMore: false } });

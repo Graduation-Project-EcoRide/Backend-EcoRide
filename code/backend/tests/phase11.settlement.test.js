@@ -327,10 +327,10 @@ describe('cash: confirmations, dispute, Support decision', () => {
   }));
 
   test('Support decides a disputed booking was paid: paid, deposit released (the seeded dispute, booking 14)', () => t(async c => {
-    expect(await money(c, 4)).toEqual({ w: '16.40', h: '3.00' });
+    expect(await money(c, 4)).toEqual({ w: '16.30', h: '3.00' });
     expect(await paymentRepo.markPaid(c, 14)).toBe(1);
     expect(await S.bookingRow(c, 14)).toMatchObject({ payment_status: 'paid' });
-    expect(await money(c, 4)).toEqual({ w: '16.40', h: '2.00' });
+    expect(await money(c, 4)).toEqual({ w: '16.30', h: '2.00' });
     expect(await paymentRepo.markPaid(c, 14)).toBe(0); // once
     expect(await paymentRepo.markPaid(c, 1)).toBe(0); // a wallet booking cannot be marked paid by hand
     expect(await paymentRepo.markPaid(c, 16)).toBe(0); // defaulted
@@ -367,7 +367,7 @@ describe('cash: confirmations, dispute, Support decision', () => {
   }));
 
   test('an unpaid wallet booking can also default; paid and unknown bookings cannot', () => t(async c => {
-    expect(await defaultBooking(c, { bookingId: 15, now: END })).toEqual({ debtCents: 25 }); // seeded unpaid, fare 1.25
+    expect(await defaultBooking(c, { bookingId: 15, now: END })).toEqual({ debtCents: 45 }); // seeded unpaid, fare 1.45
     expect(await S.bookingRow(c, 15)).toMatchObject({ payment_status: 'defaulted' });
     expect(await defaultBooking(c, { bookingId: 1, now: END })).toBeNull();
     expect(await defaultBooking(c, { bookingId: 999999, now: END })).toBeNull();

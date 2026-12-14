@@ -68,7 +68,7 @@ describe('the queues', () => {
     const t = res.body.data[0];
     expect(t).toMatchObject({
       id: 34, amount: '10.00', cliqReference: 'CQ-100009', overdue: true, proofUrl: '/api/v1/admin/finance/topups/34/proof',
-      user: { id: KHALED, fullName: 'Khaled Mansour', phone: '+962791000004', balance: '16.40', held: '3.00' },
+      user: { id: KHALED, fullName: 'Khaled Mansour', phone: '+962791000004', balance: '16.30', held: '3.00' },
     });
     expect(t.ageMinutes).toBeGreaterThanOrEqual(300); // submitted 5 hours before the seed was loaded
     expect(t.ageMinutes).toBeLessThan(330);
@@ -88,7 +88,7 @@ describe('the queues', () => {
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0]).toMatchObject({
       id: 31, amount: '4.00', payoutName: 'Sara Khalil', payoutAlias: 'sara.k@cliq',
-      user: { id: SARA, fullName: 'Sara Khalil', balance: '20.15', held: '6.00' },
+      user: { id: SARA, fullName: 'Sara Khalil', balance: '19.65', held: '6.00' },
     });
     expect(res.body.data[0].ageMinutes).toBeGreaterThanOrEqual(180);
   });
@@ -100,7 +100,7 @@ describe('approving a top-up', () => {
     const res = await post('/topups/34/approve');
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({ transactionId: 34, userId: KHALED, amount: '10.00', recovered: [], paidBookingIds: [], stoppedAtBookingId: null });
-    expect(await bal(KHALED)).toEqual({ w: '26.40', h: '3.00' });
+    expect(await bal(KHALED)).toEqual({ w: '26.30', h: '3.00' });
     expect(await row(34)).toMatchObject({ status: 'completed', processed_by: FINANCE });
     expect((await audit('approve_topup', 34))[0]).toMatchObject({ admin_id: FINANCE, target_type: 'wallet_transaction', reason: null });
     expect(await waitFor(() => ctx.push.sent.length === 1)).toBe(true);
@@ -109,21 +109,21 @@ describe('approving a top-up', () => {
 
     const again = await post('/topups/34/approve');
     expect([again.status, again.body.error.code]).toEqual([409, 'NOT_PENDING']);
-    expect(await bal(KHALED)).toEqual({ w: '26.40', h: '3.00' });
+    expect(await bal(KHALED)).toEqual({ w: '26.30', h: '3.00' });
     expect((await post('/topups/99999/approve')).status).toBe(404);
     expect((await post('/topups/31/approve')).status).toBe(404); // 31 is a withdrawal, not a top-up
     await checksClean(ctx.pool, expect);
   });
 
   test('it pays the user\'s unpaid wallet bookings, oldest first, and tells both sides', async () => {
-    const id = await pendingTopup(RAMI, 500); // Rami has 1.00, 1.00 held, and booking 15 (fare 1.25) unpaid
+    const id = await pendingTopup(RAMI, 500); // Rami has 1.00, 1.00 held, and booking 15 (fare 1.45) unpaid
     const res = await post(`/topups/${id}/approve`);
     expect(res.body.data).toMatchObject({ userId: RAMI, amount: '5.00', recovered: [], paidBookingIds: [15], stoppedAtBookingId: null });
     const [[b]] = await ctx.pool.query('SELECT payment_status FROM booking WHERE id = 15');
     expect(b.payment_status).toBe('paid');
-    expect(await bal(RAMI)).toEqual({ w: '4.75', h: '0.00' }); // 1.00 + 5.00 - 1.25, hold released
-    expect((await bal(OMAR)).w).toBe('12.10'); // the driver got 1.25
-    const params = { bookingId: 15, fare: '1.25' };
+    expect(await bal(RAMI)).toEqual({ w: '4.55', h: '0.00' }); // 1.00 + 5.00 - 1.45, hold released
+    expect((await bal(OMAR)).w).toBe('12.35'); // the driver got 1.45
+    const params = { bookingId: 15, fare: '1.45' };
     expect(notified(RAMI, 'FARE_PAID')[0].params).toEqual(params);
     expect(notified(OMAR, 'FARE_PAID')[0].params).toEqual(params);
     expect(sentItems()).toContainEqual({ to: 'room', room: `user:${RAMI}`, event: 'booking:updated', payload: { bookingId: 15, status: 'completed', paymentStatus: 'paid' } });
@@ -131,12 +131,12 @@ describe('approving a top-up', () => {
   });
 
   test('it settles a negative balance first: the driver of the defaulted booking is paid (debt recovery)', async () => {
-    const id = await pendingTopup(DANA, 500); // Dana owes 0.40 on defaulted booking 16
+    const id = await pendingTopup(DANA, 500); // Dana owes 0.10 on defaulted booking 16
     const res = await post(`/topups/${id}/approve`);
-    expect(res.body.data.recovered).toEqual([{ bookingId: 16, driverId: OMAR, amount: '0.40' }]);
-    expect(await bal(DANA)).toEqual({ w: '4.60', h: '0.00' });
-    expect((await bal(OMAR)).w).toBe('12.50');
-    expect(notified(OMAR, 'DEBT_RECOVERED')[0].params).toEqual({ amount: '0.40' });
+    expect(res.body.data.recovered).toEqual([{ bookingId: 16, driverId: OMAR, amount: '0.10' }]);
+    expect(await bal(DANA)).toEqual({ w: '4.90', h: '0.00' });
+    expect((await bal(OMAR)).w).toBe('12.45');
+    expect(notified(OMAR, 'DEBT_RECOVERED')[0].params).toEqual({ amount: '0.10' });
     await checksClean(ctx.pool, expect);
   });
 });
@@ -147,10 +147,10 @@ describe('paying out a banned user (F9)', () => {
   test('the whole balance goes out as a completed withdrawal, audited; then there is nothing left to pay', async () => {
     const res = await payout(DANA);
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ amount: '4.60' });
+    expect(res.body.data).toMatchObject({ amount: '4.90' });
     expect(await bal(DANA)).toEqual({ w: '0.00', h: '0.00' });
     expect(await row(res.body.data.transactionId)).toMatchObject({
-      user_id: DANA, type: 'withdrawal', amount: '-4.60', status: 'completed', processed_by: FINANCE, payout_name: NAME, payout_alias: 'dana.f@cliq', note: 'Balance paid out after the ban',
+      user_id: DANA, type: 'withdrawal', amount: '-4.90', status: 'completed', processed_by: FINANCE, payout_name: NAME, payout_alias: 'dana.f@cliq', note: 'Balance paid out after the ban',
     });
     expect((await audit('banned_user_payout', DANA))[0]).toMatchObject({ admin_id: FINANCE, target_type: 'user', reason: 'Balance paid out after the ban' });
     const again = await payout(DANA);
@@ -167,7 +167,7 @@ describe('paying out a banned user (F9)', () => {
     for (const body of [{ payoutName: 'Dana Fakhouri' }, { payoutAlias: '' }, { reason: '' }, { extra: 1 }]) {
       expect([body, (await payout(DANA, body)).status]).toEqual([body, 422]);
     }
-    expect(await bal(KHALED)).toEqual({ w: '26.40', h: '3.00' });
+    expect(await bal(KHALED)).toEqual({ w: '26.30', h: '3.00' });
   });
 
   test('a banned user with money on hold cannot be paid out this way', async () => {
@@ -196,7 +196,7 @@ describe('rejecting a top-up', () => {
     expect(res.body.data).toEqual({ transactionId: id, status: 'rejected' });
     expect(await row(id)).toMatchObject({ status: 'rejected', note: 'AMOUNT_MISMATCH: sent 5', processed_by: FINANCE });
     expect((await audit('reject_topup', id))[0]).toMatchObject({ reason: 'AMOUNT_MISMATCH: sent 5' });
-    expect((await bal(SARA)).w).toBe('20.15');
+    expect((await bal(SARA)).w).toBe('19.65');
     expect(await waitFor(() => ctx.push.sent.length === 1)).toBe(true);
     expect(ctx.push.sent[0].data).toEqual({ type: 'TOPUP_REJECTED', reason: 'AMOUNT_MISMATCH: sent 5' });
 
@@ -220,7 +220,7 @@ describe('withdrawals', () => {
     const res = await post('/withdrawals/31/complete');
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({ transactionId: 31, status: 'completed', amount: '4.00' });
-    expect(await bal(SARA)).toEqual({ w: '16.15', h: '2.00' });
+    expect(await bal(SARA)).toEqual({ w: '15.65', h: '2.00' });
     expect(await row(31)).toMatchObject({ status: 'completed', processed_by: FINANCE });
     expect((await audit('complete_withdrawal', 31))).toHaveLength(1);
     expect(notified(SARA, 'WITHDRAWAL_COMPLETED')[0].params).toEqual({ amount: '4.00' });
@@ -235,7 +235,7 @@ describe('withdrawals', () => {
     expect((await post(`/withdrawals/${id}/reject`, {})).status).toBe(422); // a reason is required
     const res = await post(`/withdrawals/${id}/reject`, { reason: 'The CliQ name does not match the account holder' });
     expect(res.body.data).toEqual({ transactionId: id, status: 'rejected' });
-    expect(await bal(KHALED)).toEqual({ w: '26.40', h: '3.00' });
+    expect(await bal(KHALED)).toEqual({ w: '26.30', h: '3.00' });
     expect(await row(id)).toMatchObject({ status: 'rejected', note: 'The CliQ name does not match the account holder', processed_by: FINANCE });
     expect((await audit('reject_withdrawal', id))[0].reason).toBe('The CliQ name does not match the account holder');
     expect(notified(KHALED, 'WITHDRAWAL_REJECTED')[0].params).toEqual({ reason: 'The CliQ name does not match the account holder' });
@@ -253,7 +253,7 @@ describe('withdrawals', () => {
     expect(sentItems().filter(i => i.to === 'user')).toHaveLength(0); // the user is not bothered
     expect((await post(`/withdrawals/${id}/complete`)).status).toBe(200); // the retry worked
     expect((await post(`/withdrawals/${id}/transfer-failed`, { reason: 'late' })).body.error.code).toBe('NOT_PENDING');
-    expect(await bal(KHALED)).toEqual({ w: '23.40', h: '3.00' });
+    expect(await bal(KHALED)).toEqual({ w: '23.30', h: '3.00' });
     await checksClean(ctx.pool, expect);
   });
 });
@@ -262,14 +262,14 @@ describe('reversals', () => {
   test('a completed row is reversed once: a new row with the opposite amount, audited; the original stays', async () => {
     const res = await post('/transactions/12/reverse', { reason: 'The commission was charged by mistake' });
     expect(res.status).toBe(201);
-    expect(await bal(LAYLA)).toEqual({ w: '12.20', h: '0.00' }); // the 0.10 commission is back
+    expect(await bal(LAYLA)).toEqual({ w: '12.75', h: '0.00' }); // the 0.10 commission is back
     expect(await row(res.body.data.reversalId)).toMatchObject({ type: 'reversal', amount: '0.10', reverses_id: 12, processed_by: FINANCE, note: 'The commission was charged by mistake', user_id: LAYLA });
     expect(await row(12)).toMatchObject({ type: 'commission', amount: '-0.10', status: 'completed' });
     expect((await audit('reverse_transaction', 12))[0]).toMatchObject({ admin_id: FINANCE, target_type: 'wallet_transaction', reason: 'The commission was charged by mistake' });
 
     const twice = await post('/transactions/12/reverse', { reason: 'again' });
     expect([twice.status, twice.body.error.code]).toEqual([409, 'ALREADY_REVERSED']);
-    expect((await bal(LAYLA)).w).toBe('12.20');
+    expect((await bal(LAYLA)).w).toBe('12.75');
     await checksClean(ctx.pool, expect);
   });
 
@@ -290,8 +290,8 @@ describe('reversals', () => {
     const a = await post('/transactions/16/reverse', { reason: 'Not a late cancellation' }); // driver 2 paid 1.00
     const b = await post('/transactions/17/reverse', { reason: 'Not a late cancellation' }); // passenger 3 received 1.00
     expect([a.status, b.status]).toEqual([201, 201]);
-    expect((await bal(OMAR)).w).toBe('13.50'); // 12.50 + 1.00
-    expect((await bal(SARA)).w).toBe('15.15'); // 16.15 - 1.00
+    expect((await bal(OMAR)).w).toBe('13.45'); // 12.45 + 1.00
+    expect((await bal(SARA)).w).toBe('14.65'); // 15.65 - 1.00
     await checksClean(ctx.pool, expect);
   });
 });

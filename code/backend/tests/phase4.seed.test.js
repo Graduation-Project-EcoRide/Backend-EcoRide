@@ -142,13 +142,13 @@ describe('rides and routes', () => {
 });
 
 describe('fares follow the documented formula', () => {
-  test('the FR21 example: A pays 0.85 and B pays 0.35 on a 20 km ride at 0.100', async () => {
+  test('the FR21 leg split: A pays 1.35 and B, sharing km 11.55-23.08 with A, pays 0.40 on a 31.21 km ride at 0.100', async () => {
     const [ride] = await q('SELECT rate_per_km, actual_km FROM ride WHERE id = 1');
-    expect(ride).toEqual({ rate_per_km: '0.100', actual_km: '20.00' });
+    expect(ride).toEqual({ rate_per_km: '0.100', actual_km: '31.21' });
     const b = await q('SELECT passenger_id, km_at_pickup, km_at_dropoff, fare FROM booking WHERE ride_id = 1 ORDER BY id');
     expect(b).toEqual([
-      { passenger_id: 3, km_at_pickup: '0.00', km_at_dropoff: '20.00', fare: '0.85' },
-      { passenger_id: 4, km_at_pickup: '5.00', km_at_dropoff: '15.00', fare: '0.35' },
+      { passenger_id: 3, km_at_pickup: '0.00', km_at_dropoff: '31.21', fare: '1.35' },
+      { passenger_id: 4, km_at_pickup: '11.55', km_at_dropoff: '23.08', fare: '0.40' },
     ]);
   });
 
@@ -181,7 +181,7 @@ describe('fares follow the documented formula', () => {
 
   test('the GPS fallback booking has km_at_dropoff NULL and a matching GPS_FALLBACK system_review ticket on an auto-ended ride', async () => {
     const [b] = await q('SELECT id, ride_id, km_at_dropoff, planned_km, fare FROM booking WHERE id = 3');
-    expect(b).toMatchObject({ ride_id: 2, km_at_dropoff: null, planned_km: '10.00', fare: '0.25' });
+    expect(b).toMatchObject({ ride_id: 2, km_at_dropoff: null, planned_km: '12.01', fare: '0.30' });
     const [ride] = await q('SELECT ended_by FROM ride WHERE id = 2');
     expect(ride.ended_by).toBe('system');
     const [t] = await q("SELECT user_id, ride_id, category, description FROM support_ticket WHERE category = 'system_review'");
@@ -216,7 +216,7 @@ describe('bookings, wallet and tickets follow the ledger rules', () => {
 
   test('the default: deposit forfeit pair, passenger fare - D, driver not credited for the fare, then debt recovery from the top-up', async () => {
     const tx = await q("SELECT user_id, type, amount FROM wallet_transaction WHERE booking_id = 16 ORDER BY id");
-    expect(tx.map(t => [t.user_id, t.type, t.amount])).toEqual([[7, 'deposit_forfeit', '-1.00'], [2, 'deposit_forfeit', '1.00'], [7, 'fare', '-1.40'], [2, 'debt_recovery', '1.00']]);
+    expect(tx.map(t => [t.user_id, t.type, t.amount])).toEqual([[7, 'deposit_forfeit', '-1.00'], [2, 'deposit_forfeit', '1.00'], [7, 'fare', '-1.10'], [2, 'debt_recovery', '1.00']]);
   });
 
   test('exactly one commission per completed ride that has a completed booking, each with a ride_id', async () => {

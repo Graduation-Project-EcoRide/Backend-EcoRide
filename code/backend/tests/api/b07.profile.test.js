@@ -47,7 +47,7 @@ describe('my profile', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ id: LAYLA, fullName: 'Layla Haddad', status: 'active', lastMode: 'driver' });
     expect(res.body.data.driver).toMatchObject({ status: 'approved', pendingVehicleChange: false });
-    expect(res.body.data.wallet).toEqual({ balance: '12.10', held: '0.00', available: '12.10' });
+    expect(res.body.data.wallet).toEqual({ balance: '12.65', held: '0.00', available: '12.65' });
     expect((await api().get('/api/v1/me')).status).toBe(401);
   });
 

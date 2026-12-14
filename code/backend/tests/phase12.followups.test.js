@@ -110,21 +110,21 @@ describe('approving a top-up pays the unpaid wallet bookings, oldest first, unti
     expect(await S.bal(c, p)).toEqual({ w: '2.00', h: '0.00' });
   }));
 
-  test('the seeded passenger Rami (unpaid wallet booking 15, fare 1.25) is paid when a top-up arrives', () => t(async c => {
+  test('the seeded passenger Rami (unpaid wallet booking 15, fare 1.45) is paid when a top-up arrives', () => t(async c => {
     expect(await S.bal(c, 6)).toEqual({ w: '1.00', h: '1.00' });
     const res = await approveTopupAndSettle(c, await submit(c, 6, 200), FINANCE, END);
     expect(res.paidBookingIds).toEqual([15]);
     expect(await payment(c, 15)).toBe('paid');
-    expect(await S.bal(c, 6)).toEqual({ w: '1.75', h: '0.00' });
+    expect(await S.bal(c, 6)).toEqual({ w: '1.55', h: '0.00' });
     await clean(c);
   }));
 
   test('debt recovery still happens first: a top-up that only clears debt pays no booking', () => t(async c => {
-    // Dana (7) owes 0.40 after her default; her booking 16 is a defaulted cash booking, not an unpaid wallet one
+    // Dana (7) owes 0.10 after her default; her booking 16 is a defaulted cash booking, not an unpaid wallet one
     const res = await approveTopupAndSettle(c, await submit(c, 7, 100), FINANCE, END);
-    expect(res.approval.recoveredCents).toBe(40); // 1.40 outstanding, 1.00 recovered already: 0.40 left
+    expect(res.approval.recoveredCents).toBe(10); // 1.10 outstanding, 1.00 recovered already: 0.10 left
     expect(res.paidBookingIds).toEqual([]);
-    expect(await S.bal(c, 7)).toEqual({ w: '0.60', h: '0.00' });
+    expect(await S.bal(c, 7)).toEqual({ w: '0.90', h: '0.00' });
     await clean(c);
   }));
 });

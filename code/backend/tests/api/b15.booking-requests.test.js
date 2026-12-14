@@ -288,7 +288,7 @@ describe('reading bookings', () => {
   test('the passenger sees the plate once accepted; a pending booking hides it', async () => {
     const accepted = await api().get('/api/v1/bookings/5').set(await as(KHALED));
     expect(accepted.status).toBe(200);
-    expect(accepted.body.data).toMatchObject({ status: 'accepted', chatOpen: true, fareRange: { min: '0.05', max: '0.10' } });
+    expect(accepted.body.data).toMatchObject({ status: 'accepted', chatOpen: true, fareRange: { min: '0.10', max: '0.20' } });
     expect(accepted.body.data.ride.vehicle.plateNumber).toBe('12-34567');
     expect(accepted.body.data.ride.driver.fullName).toBe('Layla Haddad');
     expect(accepted.body.data.passenger).toBeUndefined();

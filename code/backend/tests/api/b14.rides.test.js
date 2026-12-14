@@ -380,7 +380,7 @@ describe('listing and reading rides', () => {
 
     const past = await mine('?status=past');
     expect(past.data.map(r => r.id)).toEqual([7, 1]); // newest first: R7 (expired, Nov 5), R1 (completed, Oct 12)
-    expect(past.data[1]).toMatchObject({ status: 'completed', actualKm: 20, endedBy: 'driver' });
+    expect(past.data[1]).toMatchObject({ status: 'completed', actualKm: 31.21, endedBy: 'driver' });
     expect(past.data[0]).toMatchObject({ status: 'expired' });
 
     const all = await mine('?status=all&pageSize=3');
@@ -424,7 +424,7 @@ describe('listing and reading rides', () => {
     expect((await get(NOUR, 1)).status).toBe(404);
     expect((await get(KHALED, 6)).status).toBe(200); // cancelled, Khaled has booking 10 on it
     expect((await get(NOUR, 6)).status).toBe(404);
-    expect((await get(LAYLA, 1)).body.data.actualKm).toBe(20); // the driver
+    expect((await get(LAYLA, 1)).body.data.actualKm).toBe(31.21); // the driver
     expect((await get(NOUR, 5)).status).toBe(200); // R5 was open to everyone (full)
     expect((await get(SARA, 99999)).status).toBe(404);
     expect((await get(SARA, 'abc')).status).toBe(422);

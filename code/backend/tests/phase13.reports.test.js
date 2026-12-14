@@ -203,11 +203,11 @@ describe('completedRides', () => {
 describe('carbonInputs', () => {
   test('one row per completed ride with the car\'s km and the passengers\' km, falling back to planned_km (O5)', () => t(async c => {
     expect(await reportRepo.carbonInputs(c, ...ALL)).toEqual([
-      { rideId: 1, vehicleType: 'electric', actualKm: '20.00', passengerKm: '30.00' }, // 20 + 10
-      { rideId: 2, vehicleType: 'hybrid', actualKm: '10.00', passengerKm: '10.00' }, // dropoff reading missing: planned 10.00
-      { rideId: 8, vehicleType: 'hybrid', actualKm: '24.00', passengerKm: '24.00' },
-      { rideId: 9, vehicleType: 'hybrid', actualKm: '50.00', passengerKm: '50.00' },
-      { rideId: 10, vehicleType: 'hybrid', actualKm: '96.00', passengerKm: '96.00' },
+      { rideId: 1, vehicleType: 'electric', actualKm: '31.21', passengerKm: '42.74' }, // 31.21 + 11.53
+      { rideId: 2, vehicleType: 'hybrid', actualKm: '12.01', passengerKm: '12.01' }, // dropoff reading missing: planned 12.01
+      { rideId: 8, vehicleType: 'hybrid', actualKm: '33.38', passengerKm: '33.38' },
+      { rideId: 9, vehicleType: 'hybrid', actualKm: '57.56', passengerKm: '57.56' },
+      { rideId: 10, vehicleType: 'hybrid', actualKm: '83.48', passengerKm: '83.48' },
     ]);
   }));
 
@@ -246,10 +246,10 @@ describe('carbonInputs', () => {
   }));
 
   test('a booking with both readings uses their difference; with a missing reading it uses planned_km', () => t(async c => {
-    await c.query('UPDATE booking SET km_at_dropoff = 7.50, km_at_pickup = 2.00 WHERE id = 3'); // ride 2: 5.50 instead of the planned 10.00
+    await c.query('UPDATE booking SET km_at_dropoff = 7.50, km_at_pickup = 2.00 WHERE id = 3'); // ride 2: 5.50 instead of the planned 12.01
     expect((await reportRepo.carbonInputs(c, ...OCT)).find(r => r.rideId === 2).passengerKm).toBe('5.50');
     await c.query('UPDATE booking SET km_at_pickup = NULL WHERE id = 3');
-    expect((await reportRepo.carbonInputs(c, ...OCT)).find(r => r.rideId === 2).passengerKm).toBe('10.00');
+    expect((await reportRepo.carbonInputs(c, ...OCT)).find(r => r.rideId === 2).passengerKm).toBe('12.01');
   }));
 });
 
@@ -299,27 +299,28 @@ describe('computeCarbon (pure)', () => {
 });
 
 describe('carbonReport (rides + the current settings)', () => {
-  test('the seed, hand-checked: 5 rides, person-km 410, baseline 69.70, actual 21.40, avoided 48.30', () => t(async c => {
-    // person-km: R1 20+30=50, R2 10+10=20, R8 24+24=48, R9 50+50=100, R10 96+96=192            -> 410
-    // baseline (x 0.170): 8.50 + 3.40 + 8.16 + 17.00 + 32.64                                     -> 69.70
-    // actual: R1 20 x 0.080 = 1.60; R2 10 x 0.110 = 1.10; R8 24 x 0.110 = 2.64; R9 50 x 0.110 = 5.50; R10 96 x 0.110 = 10.56  -> 21.40
+  test('the seed, hand-checked: 5 rides, person-km 446.81, baseline 75.9577, actual 23.0041, avoided 52.9536', () => t(async c => {
+    // person-km: R1 31.21+42.74=73.95, R2 12.01+12.01=24.02, R8 33.38+33.38=66.76, R9 57.56+57.56=115.12, R10 83.48+83.48=166.96 -> 446.81
+    // baseline (x 0.170): 12.5715 + 4.0834 + 11.3492 + 19.5704 + 28.3832                                                       -> 75.9577
+    // actual: R1 31.21 x 0.080 = 2.4968; R2 12.01 x 0.110 = 1.3211; R8 33.38 x 0.110 = 3.6718; R9 57.56 x 0.110 = 6.3316; R10 83.48 x 0.110 = 9.1828 -> 23.0041
     const res = await carbonReport(c, ...ALL);
     expect(res.rides.map(r => [r.rideId, r.personKm, r.baselineKg, r.actualKg, r.avoidedKg])).toEqual([
-      [1, 50, 8.5, 1.6, 6.9], [2, 20, 3.4, 1.1, 2.3], [8, 48, 8.16, 2.64, 5.52], [9, 100, 17, 5.5, 11.5], [10, 192, 32.64, 10.56, 22.08]]);
-    expect(res.totals).toMatchObject({ rides: 5, personKm: 410, baselineKg: 69.7, actualKg: 21.4, avoidedKg: 48.3 });
-    expect(res.totals.co2PerPersonKm).toBeCloseTo(21.4 / 410, 12);
+      [1, 73.95, 12.5715, 2.4968, 10.0747], [2, 24.02, 4.0834, 1.3211, 2.7623], [8, 66.76, 11.3492, 3.6718, 7.6774], [9, 115.12, 19.5704, 6.3316, 13.2388],
+      [10, 166.96, 28.3832, 9.1828, 19.2004]]);
+    expect(res.totals).toMatchObject({ rides: 5, personKm: 446.81, baselineKg: 75.9577, actualKg: 23.0041, avoidedKg: 52.9536 });
+    expect(res.totals.co2PerPersonKm).toBeCloseTo(23.0041 / 446.81, 12);
   }));
 
-  test('October only is the document example plus the fallback ride', () => t(async c => {
+  test('October only is the shared-leg ride R1 plus the fallback ride', () => t(async c => {
     const res = await carbonReport(c, ...OCT);
-    expect(res.totals).toMatchObject({ rides: 2, personKm: 70, baselineKg: 11.9, actualKg: 2.7, avoidedKg: 9.2 });
+    expect(res.totals).toMatchObject({ rides: 2, personKm: 97.97, baselineKg: 16.6549, actualKg: 3.8179, avoidedKg: 12.837 });
   }));
 
   test('the factors are the CURRENT settings: change them and the report changes', () => t(async c => {
     await settingRepo.update(c, 'ef_petrol', '0.200');
     await settingRepo.update(c, 'ef_electric', '0.050');
     const res = await carbonReport(c, ...OCT);
-    expect(res.rides[0]).toMatchObject({ rideId: 1, baselineKg: 10, actualKg: 1, avoidedKg: 9 }); // 50 x 0.2, 20 x 0.05
+    expect(res.rides[0]).toMatchObject({ rideId: 1, baselineKg: 14.79, actualKg: 1.5605, avoidedKg: 13.2295 }); // 73.95 x 0.2, 31.21 x 0.05
     expect(res.totals.petrolFactor).toBe(0.2);
   }));
 
@@ -331,7 +332,7 @@ describe('carbonReport (rides + the current settings)', () => {
 
   test('the months add up to the whole range, and the totals are the sum of the rides', () => t(async c => {
     const [o, n, all] = [await carbonReport(c, ...OCT), await carbonReport(c, ...NOV), await carbonReport(c, ...ALL)];
-    expect(o.totals.personKm + n.totals.personKm).toBe(all.totals.personKm);
+    expect(Math.round(o.totals.personKm * 100) + Math.round(n.totals.personKm * 100)).toBe(Math.round(all.totals.personKm * 100)); // whole hundredths: no float drift
     expect(o.totals.avoidedKg + n.totals.avoidedKg).toBeCloseTo(all.totals.avoidedKg, 9);
     expect(all.rides.reduce((s, r) => s + r.avoidedKg, 0)).toBeCloseTo(all.totals.avoidedKg, 9);
   }));

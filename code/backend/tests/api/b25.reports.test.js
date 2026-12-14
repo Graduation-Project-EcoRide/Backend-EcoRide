@@ -119,7 +119,7 @@ describe('completed rides, carbon and active users (every admin)', () => {
     expect((await api().get(`/api/v1/admin/reports/completed-rides?${SEASON}`)).status).toBe(401);
   });
 
-  test('carbon: the totals are the carbon report of the same range, the factors are the ones in force, the FR21 ride avoided 6.9 kg', async () => {
+  test('carbon: the totals are the carbon report of the same range, the factors are the ones in force, the FR21 ride avoided 10.0747 kg', async () => {
     const { startUtc, endUtc } = rangeOf({ from: '2026-09-01', to: '2026-11-30' });
     const expected = await carbonReport(ctx.pool, startUtc, endUtc);
     const res = await aget(`/admin/reports/carbon?${SEASON}`, SUPPORT);
@@ -131,7 +131,7 @@ describe('completed rides, carbon and active users (every admin)', () => {
     expect(d.noData).toBe(false);
     expect(d.factors).toEqual({ ef_petrol: expect.stringMatching(/^\d+\.\d+$/), ef_hybrid: expect.any(String), ef_electric: expect.any(String) });
     const fr21 = d.rides.find(r => r.rideId === 1);
-    expect(fr21.avoidedKg).toBeCloseTo(6.9, 6);
+    expect(fr21.avoidedKg).toBeCloseTo(10.0747, 6);
     expect(fr21.personKm).toBeGreaterThan(fr21.actualKm); // the driver's km plus the passengers'
     expect(d.totals.avoidedKg).toBeGreaterThan(0);
 

@@ -249,7 +249,7 @@ describe('the jobs, in the order of the clock', () => {
     expect(result.bookingIds).toEqual([15]);
     expect(result.paidBookingIds).toEqual([poor.bookingId]);
     expect(await row('booking', 15)).toMatchObject({ payment_status: 'defaulted' });
-    expect(items).toContainEqual({ to: 'user', userId: RAMI, type: 'BOOKING_DEFAULTED', params: { bookingId: 15, debt: '0.25' } });
+    expect(items).toContainEqual({ to: 'user', userId: RAMI, type: 'BOOKING_DEFAULTED', params: { bookingId: 15, debt: '0.45' } });
     expect(items).toContainEqual({ to: 'user', userId: 2, type: 'DEPOSIT_RECEIVED', params: { bookingId: 15 } });
     expect(items.filter(i => i.userId === poor.passengerId).map(i => i.type)).toEqual(expect.arrayContaining(['FARE_PAID', 'RATE_TRIP']));
     expect(items.filter(i => i.userId === poor.driverId).map(i => i.type)).toEqual(expect.arrayContaining(['FARE_PAID', 'RATE_TRIP']));

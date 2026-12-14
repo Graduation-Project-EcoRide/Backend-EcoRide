@@ -54,7 +54,7 @@ describe('the wallet view', () => {
   test('a passenger: available is balance minus held; withdrawable also keeps the 1.00 deposit', async () => {
     const res = await api().get('/api/v1/wallet').set(await as(KHALED));
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ balance: '16.40', held: '3.00', available: '13.40', withdrawable: '12.40', driverMinBalance: '5.00', isApprovedDriver: false, canOfferRides: false, canRequestRides: true });
+    expect(res.body.data).toEqual({ balance: '16.30', held: '3.00', available: '13.30', withdrawable: '12.30', driverMinBalance: '5.00', isApprovedDriver: false, canOfferRides: false, canRequestRides: true });
     const nour = (await api().get('/api/v1/wallet').set(await as(NOUR))).body.data; // a driver applicant is not an approved driver
     expect([nour.available, nour.withdrawable, nour.isApprovedDriver]).toEqual(['8.00', '7.00', false]);
     expect((await api().get('/api/v1/wallet')).status).toBe(401);
@@ -62,7 +62,7 @@ describe('the wallet view', () => {
 
   test('an approved driver may withdraw everything available and can offer rides while the balance covers the minimum', async () => {
     const layla = (await api().get('/api/v1/wallet').set(await as(LAYLA))).body.data;
-    expect(layla).toMatchObject({ balance: '12.10', available: '12.10', withdrawable: '12.10', isApprovedDriver: true, canOfferRides: true });
+    expect(layla).toMatchObject({ balance: '12.65', available: '12.65', withdrawable: '12.65', isApprovedDriver: true, canOfferRides: true });
     const poor = await newUser(450, { driver: true });
     expect((await api().get('/api/v1/wallet').set(await as(poor))).body.data).toMatchObject({ available: '4.50', isApprovedDriver: true, canOfferRides: false, canRequestRides: true });
   });
@@ -86,7 +86,7 @@ describe('the ledger', () => {
     const rejected = res.body.data.find(t => t.id === 35);
     expect(rejected).toMatchObject({ type: 'topup', status: 'rejected', note: 'Proof does not match the CliQ transfer', amount: '5.00' });
     const fare = res.body.data.find(t => t.id === 10);
-    expect(fare).toMatchObject({ type: 'fare', amount: '-0.35', rideId: 1, bookingId: 2, status: 'completed' });
+    expect(fare).toMatchObject({ type: 'fare', amount: '-0.40', rideId: 1, bookingId: 2, status: 'completed' });
     expect(JSON.stringify(res.body)).not.toMatch(/proof_path|processed_by|payout/);
     const times = res.body.data.map(t => t.createdAt);
     expect([...times].sort().reverse()).toEqual(times);
@@ -164,24 +164,24 @@ describe('top-up requests (FR03, O14)', () => {
 
 describe('withdrawal requests (UC-21)', () => {
   test('a passenger must leave 1.00: too much -> AMOUNT_EXCEEDS_WITHDRAWABLE, into the last 1.00 -> MIN_BALANCE_MUST_REMAIN; nothing is held', async () => {
-    const before = await balances(SARA); // balance 20.15, held 6.00, available 14.15
-    const min = await withdraw(SARA, { amount: '14.00' });
+    const before = await balances(SARA); // balance 19.65, held 6.00, available 13.65
+    const min = await withdraw(SARA, { amount: '13.50' });
     expect([min.status, min.body.error.code, min.body.error.message]).toEqual([422, 'MIN_BALANCE_MUST_REMAIN', 'A minimum balance of 1 JOD must remain in your wallet. To take everything out, withdraw the whole available balance.']);
-    expect(min.body.error.details).toEqual({ withdrawable: '13.15', available: '14.15' });
+    expect(min.body.error.details).toEqual({ withdrawable: '12.65', available: '13.65' });
     const over = await withdraw(SARA, { amount: '20.00' });
-    expect([over.status, over.body.error.code, over.body.error.details]).toEqual([422, 'AMOUNT_EXCEEDS_WITHDRAWABLE', { withdrawable: '13.15' }]);
+    expect([over.status, over.body.error.code, over.body.error.details]).toEqual([422, 'AMOUNT_EXCEEDS_WITHDRAWABLE', { withdrawable: '12.65' }]);
     expect(await balances(SARA)).toEqual(before);
     expect(alerted(EVENTS.ADMIN_WITHDRAWAL)).toHaveLength(0);
   });
 
   test('the full withdrawable amount: 201 pending, the amount is held, Finance is alerted; then nothing more can be withdrawn', async () => {
-    const res = await withdraw(SARA, { amount: '13.15' });
+    const res = await withdraw(SARA, { amount: '12.65' });
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ type: 'withdrawal', status: 'pending', amount: '-13.15', warning: null });
-    expect(await balances(SARA)).toEqual({ w: '20.15', h: '19.15' }); // 6.00 + 13.15 held
+    expect(res.body.data).toMatchObject({ type: 'withdrawal', status: 'pending', amount: '-12.65', warning: null });
+    expect(await balances(SARA)).toEqual({ w: '19.65', h: '18.65' }); // 6.00 + 12.65 held
     const [[row]] = await ctx.pool.query('SELECT payout_name, payout_alias, status FROM wallet_transaction WHERE id = ?', [res.body.data.id]);
     expect(row).toEqual({ payout_name: NAME, payout_alias: 'khaled.m@cliq', status: 'pending' });
-    expect(alerted(EVENTS.ADMIN_WITHDRAWAL)).toEqual([{ to: 'admins', roles: ['finance'], event: EVENTS.ADMIN_WITHDRAWAL, payload: { transactionId: res.body.data.id, userId: SARA, amount: '13.15' } }]);
+    expect(alerted(EVENTS.ADMIN_WITHDRAWAL)).toEqual([{ to: 'admins', roles: ['finance'], event: EVENTS.ADMIN_WITHDRAWAL, payload: { transactionId: res.body.data.id, userId: SARA, amount: '12.65' } }]);
     const wallet = (await api().get('/api/v1/wallet').set(await as(SARA))).body.data;
     expect([wallet.available, wallet.withdrawable]).toEqual(['1.00', '0.00']);
     const more = await withdraw(SARA, { amount: '0.01' });
@@ -189,14 +189,14 @@ describe('withdrawal requests (UC-21)', () => {
     // F52: emptying the whole available balance (the last 1.00) is allowed, so a passenger can close the wallet and delete the account
     const rest = await withdraw(SARA, { amount: '1.00' });
     expect(rest.status).toBe(201);
-    expect(await balances(SARA)).toEqual({ w: '20.15', h: '20.15' });
+    expect(await balances(SARA)).toEqual({ w: '19.65', h: '19.65' });
     await checksClean(ctx.pool, expect);
   });
 
   test('a driver may withdraw everything; a warning appears when what is left is under the driver minimum', async () => {
-    const low = await withdraw(LAYLA, { amount: '8.00' }); // 12.10 - 8.00 = 4.10 < 5.00
+    const low = await withdraw(LAYLA, { amount: '8.00' }); // 12.65 - 8.00 = 4.65 < 5.00
     expect([low.status, low.body.data.warning]).toEqual([201, 'BELOW_DRIVER_MINIMUM']);
-    const fine = await withdraw(OMAR, { amount: '5.00' }); // 10.85 - 5.00 = 5.85
+    const fine = await withdraw(OMAR, { amount: '5.00' }); // 10.90 - 5.00 = 5.90
     expect([fine.status, fine.body.data.warning]).toEqual([201, null]);
     const all = await newUser(700, { driver: true });
     const res = await withdraw(all, { amount: '7.00' }); // a driver can empty the wallet
